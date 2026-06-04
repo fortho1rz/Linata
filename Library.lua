@@ -1,16 +1,13 @@
--- [Atlanta UI - Full Linoria Compatible]
--- Fixed & Ready for Reath X
+-- [Atlanta UI - Linoria API Compatible]
+-- Designed to work like your original Linoria setup
 
 local library = {
     flags = {},
-    config_flags = {},
-    visible_flags = {},
     connections = {},
-    font = Font.new("rbxasset://fonts/families/SourceSansPro.json", Enum.FontWeight.Regular, Enum.FontStyle.Normal),
+    font = Enum.Font.Code,
 }
 
 local flags = library.flags
-
 local themes = {
     preset = {
         outline = Color3.fromRGB(10, 10, 10),
@@ -22,7 +19,7 @@ local themes = {
     }
 }
 
--- Core Helpers
+-- Core
 function library:Create(class, props)
     local obj = Instance.new(class)
     for k,v in pairs(props or {}) do obj[k] = v end
@@ -33,31 +30,19 @@ function library:tween(obj, props)
     game:GetService("TweenService"):Create(obj, TweenInfo.new(0.25, Enum.EasingStyle.Quad), props):Play()
 end
 
-function library:connection(sig, cb)
-    local c = sig:Connect(cb)
-    table.insert(library.connections, c)
-    return c
-end
-
--- ==================== ATLANTA PANEL (Fixed) ====================
-
+-- Panel System (Atlanta Style)
 function library:panel(cfg)
-    cfg = cfg or {}
     local items = {}
-
     local sgui = library:Create("ScreenGui", {Parent = gethui(), ResetOnSpawn = false, DisplayOrder = 999999})
 
     items.main_holder = library:Create("Frame", {
-        Parent = sgui,
-        Size = cfg.size or UDim2.fromOffset(650, 700),
-        Position = cfg.position or UDim2.fromOffset(300, 150),
-        BackgroundColor3 = themes.preset.outline,
-        BorderSizePixel = 0,
-        Active = true,
+        Parent = sgui, Size = cfg.size or UDim2.fromOffset(680, 720),
+        Position = cfg.position or UDim2.fromOffset(300, 100),
+        BackgroundColor3 = themes.preset.outline, BorderSizePixel = 0, Active = true
     })
 
     -- Dragging
-    local dragging, dragInput, dragStart, startPos
+    local dragging, dragStart, startPos
     items.main_holder.InputBegan:Connect(function(input)
         if input.UserInputType == Enum.UserInputType.MouseButton1 then
             dragging = true
@@ -75,53 +60,32 @@ function library:panel(cfg)
         if input.UserInputType == Enum.UserInputType.MouseButton1 then dragging = false end
     end)
 
-    -- Inner UI
     items.window_inline = library:Create("Frame", {Parent = items.main_holder, Size = UDim2.new(1,-2,1,-2), Position = UDim2.new(0,1,0,1), BackgroundColor3 = themes.preset.accent, BorderSizePixel = 0})
     items.window_holder = library:Create("Frame", {Parent = items.window_inline, Size = UDim2.new(1,-2,1,-2), Position = UDim2.new(0,1,0,1), BackgroundColor3 = themes.preset.low_contrast, BorderSizePixel = 0})
 
     items.title = library:Create("TextLabel", {
-        Parent = items.window_holder,
-        Size = UDim2.new(1,0,0,30),
-        Text = cfg.name or "Reath X",
-        TextColor3 = themes.preset.accent,
-        BackgroundTransparency = 1,
-        Font = library.font,
-        TextSize = 15,
-        Position = UDim2.new(0,10,0,5)
+        Parent = items.window_holder, Size = UDim2.new(1,0,0,35), Text = cfg.name or "Reath X",
+        TextColor3 = themes.preset.accent, BackgroundTransparency = 1, Font = library.font, TextSize = 15,
+        Position = UDim2.new(0,12,0,6), TextXAlignment = Enum.TextXAlignment.Left
     })
 
     items.holder = library:Create("Frame", {
-        Parent = items.window_holder,
-        Position = UDim2.new(0,8,0,40),
-        Size = UDim2.new(1,-16,1,-55),
-        BackgroundTransparency = 1
+        Parent = items.window_holder, Position = UDim2.new(0,10,0,45), Size = UDim2.new(1,-20,1,-65), BackgroundTransparency = 1
     })
 
     return {items = items}
 end
 
--- ==================== LINORIA COMPATIBILITY ====================
-
-local Window = {}
-
+-- Linoria Style API
 function library:CreateWindow(cfg)
-    local win = {Tabs = {}}
+    local Window = { Tabs = {} }
 
-    local panel = library:panel({
-        name = cfg.Title or "Reath X",
-        size = cfg.Size or UDim2.fromOffset(680, 720),
-        position = cfg.Position or UDim2.fromOffset(300, 100),
-    })
+    local panel = library:panel({ name = cfg.Title or "Reath X", size = cfg.Size or UDim2.fromOffset(680, 720) })
 
-    win.Holder = panel.items.main_holder
+    function Window:AddTab(name)
+        local Tab = { Groupboxes = {} }
 
-    function win:AddTab(name)
-        local tab = {
-            Name = name,
-            Container = nil,
-        }
-
-        local tabBtn = library:Create("TextButton", {
+        local tabButton = library:Create("TextButton", {
             Parent = panel.items.holder,
             Size = UDim2.new(0, 110, 0, 35),
             BackgroundColor3 = themes.preset.low_contrast,
@@ -134,29 +98,33 @@ function library:CreateWindow(cfg)
 
         local container = library:Create("Frame", {
             Parent = panel.items.holder,
-            Size = UDim2.new(1, -20, 1, -80),
-            Position = UDim2.new(0, 10, 0, 55),
+            Size = UDim2.new(1,-20,1,-80),
+            Position = UDim2.new(0,10,0,55),
             BackgroundTransparency = 1,
             Visible = false,
         })
 
-        tab.Container = container
+        Tab.Container = container
 
-        function tab:Show()
-            for _, t in pairs(win.Tabs) do t.Container.Visible = false end
+        function Tab:Show()
+            for _, t in pairs(Window.Tabs) do t.Container.Visible = false end
             container.Visible = true
         end
 
-        tabBtn.MouseButton1Click:Connect(tab.Show)
+        tabButton.MouseButton1Click:Connect(function() Tab:Show() end)
 
-        -- Groupboxes
-        function tab:AddLeftGroupbox(title) return tab:AddGroupbox(title, "Left") end
-        function tab:AddRightGroupbox(title) return tab:AddGroupbox(title, "Right") end
+        function Tab:AddLeftGroupbox(title)
+            return Tab:AddGroupbox(title, "Left")
+        end
 
-        function tab:AddGroupbox(title, side)
-            local gb = {Container = nil}
+        function Tab:AddRightGroupbox(title)
+            return Tab:AddGroupbox(title, "Right")
+        end
 
-            local group = library:Create("Frame", {
+        function Tab:AddGroupbox(title, side)
+            local Groupbox = {}
+
+            local groupFrame = library:Create("Frame", {
                 Parent = container,
                 Size = UDim2.new(0.48, 0, 1, 0),
                 BackgroundColor3 = themes.preset.low_contrast,
@@ -165,39 +133,40 @@ function library:CreateWindow(cfg)
             })
 
             library:Create("TextLabel", {
-                Parent = group,
+                Parent = groupFrame,
                 Size = UDim2.new(1,0,0,28),
                 Text = title,
                 TextColor3 = themes.preset.accent,
                 BackgroundTransparency = 1,
                 Font = library.font,
                 TextSize = 14,
-                TextXAlignment = Enum.TextXAlignment.Left,
-                Position = UDim2.new(0,8,0,4)
+                Position = UDim2.new(0,8,0,4),
+                TextXAlignment = Enum.TextXAlignment.Left
             })
 
             local content = library:Create("Frame", {
-                Parent = group,
+                Parent = groupFrame,
                 Position = UDim2.new(0,8,0,36),
                 Size = UDim2.new(1,-16,1,-45),
                 BackgroundTransparency = 1,
             })
 
-            gb.Container = content
-            setmetatable(gb, {__index = library.Groupbox})
-            return gb
+            Groupbox.Container = content
+
+            setmetatable(Groupbox, {__index = library.Groupbox})
+            return Groupbox
         end
 
-        win.Tabs[name] = tab
-        if not win.CurrentTab then tab:Show(); win.CurrentTab = tab end
+        Window.Tabs[name] = Tab
+        if not Window.CurrentTab then Tab:Show(); Window.CurrentTab = Tab end
 
-        return tab
+        return Tab
     end
 
-    return win
+    return Window
 end
 
--- Groupbox Elements
+-- Groupbox Methods
 library.Groupbox = {}
 
 function library.Groupbox:AddToggle(name, options)
@@ -205,7 +174,7 @@ function library.Groupbox:AddToggle(name, options)
     local flag = options.Flag or name
     flags[flag] = options.Default or false
 
-    local tog = library:Create("TextButton", {
+    local toggle = library:Create("TextButton", {
         Parent = self.Container,
         Size = UDim2.new(1,0,0,32),
         BackgroundTransparency = 1,
@@ -213,7 +182,7 @@ function library.Groupbox:AddToggle(name, options)
     })
 
     library:Create("TextLabel", {
-        Parent = tog,
+        Parent = toggle,
         Size = UDim2.new(1,-50,1,0),
         Position = UDim2.new(0,10,0,0),
         Text = options.Text or name,
@@ -224,21 +193,21 @@ function library.Groupbox:AddToggle(name, options)
         TextSize = 13,
     })
 
-    local box = library:Create("Frame", {
-        Parent = tog,
+    local check = library:Create("Frame", {
+        Parent = toggle,
         Size = UDim2.new(0,26,0,26),
         Position = UDim2.new(1,-34,0.5,-13),
         BackgroundColor3 = flags[flag] and themes.preset.accent or themes.preset.inline,
         BorderSizePixel = 1,
     })
 
-    tog.MouseButton1Click:Connect(function()
+    toggle.MouseButton1Click:Connect(function()
         flags[flag] = not flags[flag]
-        library:tween(box, {BackgroundColor3 = flags[flag] and themes.preset.accent or themes.preset.inline})
+        library:tween(check, {BackgroundColor3 = flags[flag] and themes.preset.accent or themes.preset.inline})
         if options.Callback then options.Callback(flags[flag]) end
     end)
 
-    return {Value = flags[flag], SetValue = function(_,v) flags[flag]=v end}
+    return {Value = flags[flag], SetValue = function(_, v) flags[flag] = v end}
 end
 
 function library.Groupbox:AddButton(options)
@@ -250,6 +219,7 @@ function library.Groupbox:AddButton(options)
         TextColor3 = Color3.new(1,1,1),
         Font = library.font,
         TextSize = 13,
+        BorderSizePixel = 0,
     })
     btn.MouseButton1Click:Connect(options.Func or function() end)
 end
@@ -267,7 +237,7 @@ function library.Groupbox:AddLabel(text)
     })
 end
 
--- Expose
+-- Expose like Linoria
 getgenv().Library = library
 getgenv().Toggles = flags
 getgenv().Options = {}
